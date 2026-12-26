@@ -85,9 +85,8 @@ extension FlightFault {
                 "Come back and try again."])
     static let vpnNeeded = Self(code: 24, title: "Turn on your VPN",
         message: "This build doesn’t start a VPN of its own. It needs a VPN that returns 10.7.0.1 to this iPhone.",
-        steps: ["Connect a VPN that returns **10.7.0.1** to this iPhone, such as **WireGuard** with **EMP** and Included route **10.7.0.1/32**.",
-                "Turn off **Include all networks** and forced tunnel routes in that VPN.",
-                "Come back and tap **Try again**."])
+        steps: ["In **Shadowrocket**, turn on **Include Route 10.7.0.1/32** (Settings → Other), or connect another VPN that returns 10.7.0.1 to this iPhone.",
+                "Reconnect the VPN, then come back and tap **Try again**."])
 
     // MARK: 30–39 Opening controls
     static let cellular = Self(code: 30, title: "Start once without cellular",

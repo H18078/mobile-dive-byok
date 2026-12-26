@@ -3,8 +3,9 @@ import Foundation
 /// The route from this phone back to itself.
 ///
 /// This fork has no packet-tunnel extension. Mobile Dive needs a VPN that
-/// already returns `10.7.0.1` to this iPhone (for example WireGuard with EMP
-/// and the included route `10.7.0.1/32`). It never changes or stops that VPN.
+/// already returns `10.7.0.1` to this iPhone (for example Shadowrocket with
+/// Include Route `10.7.0.1/32`, or WireGuard with EMP). It never changes or
+/// stops that VPN.
 @MainActor final class RecoveryTunnel {
     enum Launch {case app, control(allowSwitch:Bool)}
 

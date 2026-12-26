@@ -72,7 +72,7 @@ struct FlightGuide: View {
                     note: "Independent app. Sign-in may say Codex.")
         }
         return Page(title: "Check your iPhone", words: "Make sure Mobile Dive can tap and type here.",
-            steps: ["Tap **Check connection**.", "Turn on a VPN that returns **10.7.0.1** to this iPhone, such as **WireGuard** with **EMP**.", "Keep Mobile Dive open until it’s done."],
+            steps: ["Tap **Check connection**.", "Turn on **Shadowrocket** with **Include Route 10.7.0.1/32** (Settings → Other), or another VPN that returns 10.7.0.1 to this iPhone.", "Keep Mobile Dive open until it’s done."],
             note: "Setup may download 20.5 MB and send device details to Apple.")
     }
 

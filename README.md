@@ -5,7 +5,7 @@
 
 <p align="center"><img width="86%" src="Website/public/hero.webp" alt="Three iPhones during a call: a message being sent, Mobile Dive listening and a saved trip"></p>
 
-> **Fork note.** This copy removes the built-in packet-tunnel VPN and adds an **OpenAI-compatible BYOK** mode ("Your own API": base URL, key and model, with speech recognition on the iPhone). It needs an external VPN that returns `10.7.0.1` to the iPhone (for example WireGuard with EMP). See [FORK.md](FORK.md) for what changed and how to build it.
+> **Fork note.** This copy removes the built-in packet-tunnel VPN and adds an **OpenAI-compatible BYOK** mode ("Your own API": base URL, key and model, with speech recognition on the iPhone). It needs an external VPN that returns `10.7.0.1` to the iPhone (for example Shadowrocket with **Include Route 10.7.0.1/32**, or WireGuard with EMP). See [FORK.md](FORK.md) for what changed and how to build it.
 
 **Starting with 1.0 (14), Mobile Dive runs on the iPhone itself.** If TestFlight still offers build 11, wait for the standalone update. Updating replaces the previous companion. You’ll set up your phone again. [Previous companion source](https://github.com/PallavAg/mobile-dive/tree/eaf5c9b414c2580a1f7b176abfa00a6922f8db22).
 
@@ -14,7 +14,7 @@
 <img src="Docs/Images/setup.webp" alt="Setup in five pages: start, approve in Settings, prepare, connect ChatGPT, done">
 
 1. Start on trusted Wi-Fi with an unlocked iPhone on iOS 27 or later. Tap **Pair this iPhone**, allow Local Network and approve Mobile Dive in Settings → Privacy & Security → Developer Mode. Restart if prompted. [No Developer Mode?](Docs/Troubleshooting.md#no-developer-mode)
-2. Connect a VPN that returns `10.7.0.1` to this iPhone (for example **WireGuard** with **EMP** and Included route `10.7.0.1/32`; see [Keep your own VPN](Docs/Troubleshooting.md#keep-your-own-vpn)). Then tap **Check connection**. If iOS needs Apple’s control files, Mobile Dive downloads 20.5 MB, sends Apple device details to approve them and installs them by itself. Setup tries again on its own when something is only briefly in the way. Use **Test one tap** before signing in.
+2. Connect a VPN that returns `10.7.0.1` to this iPhone (in **Shadowrocket**, turn on **Include Route 10.7.0.1/32** under Settings → Other; see [Keep your own VPN](Docs/Troubleshooting.md#keep-your-own-vpn)). Then tap **Check connection**. If iOS needs Apple’s control files, Mobile Dive downloads 20.5 MB, sends Apple device details to approve them and installs them by itself. Setup tries again on its own when something is only briefly in the way. Use **Test one tap** before signing in.
 3. **Connect ChatGPT** using an account with Skydive access. This is an independent, experimental integration. The sign-in may appear as Codex. Only continue if you recognize and accept the request.
 4. Tap **Start Skydive**, enable the microphone, choose **Share Entire Screen** and dismiss the panel. At Home, say “Open Calculator and multiply 47 by 29.” Then try “Now add ten.” Look for 1,363 and then 1,373.
 5. Answer Skydive’s questions by voice, by replying to its notification or in Mobile Dive. Asking for something covers sending, posting or deleting what you named. It should still ask before paying, and only you can allow that.

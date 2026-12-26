@@ -25,11 +25,11 @@ This fork has no VPN extension of its own. It needs a VPN that returns `10.7.0.1
 
 | App | Setting |
 |---|---|
+| Shadowrocket 2.2.91 to 2.2.93 | Settings → Misc (or Other) → **Include Route 10.7.0.1/32**, then reconnect. [Missing in 2.2.94](#shadowrocket-2294) |
 | WireGuard with EMP | Enable WireGuard’s EMP in its companion app, turn **Included route 10.7.0.1/32** on, and turn **Include all networks** and forced tunnel routes off |
 | sing-box 1.12 or later | Add `"loopback_address": ["10.7.0.1"]` to the `tun` inbound ([documentation](https://sing-box.sagernet.org/configuration/inbound/tun/)) |
 | Clash Mi and other mihomo apps | Add `loopback-address: [10.7.0.1]` under `tun:` ([example](https://github.com/StikDebug/StikDebug/blob/main/loopback.yaml)) |
 | Surge 5.23 or later | In Enhanced Mode, add `10.7.0.1/32` to `tun-included-routes` and `10.7.0.1 = reflect` under `[IP Rewrite]` ([documentation](https://manual.nssurge.com/features/ip-rewrite.html)) |
-| Shadowrocket 2.2.91 to 2.2.93 | Settings → Misc (or Other) → Include Route 10.7.0.1/32, then reconnect. [Missing in 2.2.94](#shadowrocket-2294) |
 
 These settings come from each app’s documentation or from other on-device tools. We haven’t tested every app. Other VPNs, including Tailscale and most commercial ones, don’t offer this and can’t be used with this fork.
 
@@ -178,9 +178,8 @@ Mobile Dive couldn’t confirm that Mobile Dive Local is off.
 
 This build doesn’t start a VPN of its own. It needs a VPN that returns 10.7.0.1 to this iPhone.
 
-1. Connect a VPN that returns 10.7.0.1 to this iPhone, such as WireGuard with EMP and Included route 10.7.0.1/32.
-2. Turn off Include all networks and forced tunnel routes in that VPN.
-3. Come back and tap Try again.
+1. In Shadowrocket, turn on Include Route 10.7.0.1/32 (Settings → Other), or connect another VPN that returns 10.7.0.1 to this iPhone.
+2. Reconnect the VPN, then come back and tap Try again.
 
 ## Opening controls
 

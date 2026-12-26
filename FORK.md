@@ -4,7 +4,8 @@ This fork changes upstream Mobile Dive 1.0 (33) in two ways:
 
 1. **No built-in VPN.** The local packet-tunnel extension is gone. Mobile Dive
    now needs a VPN that already returns `10.7.0.1` to this iPhone (for example
-   **WireGuard with EMP** and Included route `10.7.0.1/32`). This removes the
+   **Shadowrocket** with **Include Route 10.7.0.1/32** under Settings → Other, or
+   WireGuard with EMP and Included route `10.7.0.1/32`). This removes the
    Network Extension entitlement, so a **free Apple Account (Personal Team)**
    can sign the app for your own device.
 2. **OpenAI-compatible BYOK ("Your own API").** A third brain, next to Skydive
@@ -77,9 +78,10 @@ open build/TestFlight/src/MobileDive.xcodeproj
 
 ## Use
 
-1. Turn on a VPN that returns `10.7.0.1` to the iPhone, e.g. **WireGuard** with
-   EMP, **Included route 10.7.0.1/32** on, **Include all networks** and forced
-   tunnel routes off.
+1. Turn on a VPN that returns `10.7.0.1` to the iPhone. With **Shadowrocket**:
+   Settings → Other → **Include Route 10.7.0.1/32** on, then reconnect. (WireGuard
+   with EMP, sing-box, Surge and Clash Mi/mihomo also work — see
+   `Docs/Troubleshooting.md`, Keep your own VPN.)
 2. Pair, keep Developer Mode on, run **Check connection** / **Test one tap**.
    Without the VPN you will see MD-24.
 3. Settings → Your AI → **Your own API**: enter the base URL (for example
