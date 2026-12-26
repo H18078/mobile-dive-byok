@@ -81,7 +81,9 @@ enum RouterVault { static func read() -> String? { nil } }
         precondition(CustomAPI.endpoint("http://192.168.1.2:8317")?.absoluteString == "http://192.168.1.2:8317/v1")
         precondition(CustomAPI.endpoint("http://localhost:11434/v1")?.absoluteString == "http://localhost:11434/v1")
         let byok = CustomAPI(base: CustomAPI.endpoint("https://api.example.com/v1")!, model: "vision-1", key: "synthetic", extra: #"{"thinking":{"type":"disabled"},"stream":false,"temperature":0.7}"#)
-        let byokBody = byok.setup.body([["role": "user", "content": "fixture"]], hands: byok.setup.hands, folds: false)
+        var byokBody = byok.setup.options(for: byok.setup.hands)
+        byokBody["messages"] = [["role": "user", "content": "fixture"]]
+        byokBody["tools"] = [["type": "function"]]
         let byokRequest = try! byok.completion(byokBody)
         precondition(byokRequest.url?.absoluteString == "https://api.example.com/v1/chat/completions" && byokRequest.httpMethod == "POST")
         precondition(byokRequest.value(forHTTPHeaderField: "Authorization") == "Bearer synthetic")
