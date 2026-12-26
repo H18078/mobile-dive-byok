@@ -34,6 +34,12 @@ jobs:
           xcodebuild -version
           xcodebuild -showsdks | grep -i iphoneos
 
+      - name: Metal toolchain
+        run: |
+          set -euo pipefail
+          sudo xcodebuild -downloadComponent MetalToolchain
+          xcrun --find metal
+
       - name: Rust 1.95.0 with the iOS target
         run: |
           set -euo pipefail
