@@ -5,6 +5,7 @@ import SwiftUI
 struct YourAIPage: View {
     let brain: Brain
     let use: (Brain) -> Void
+    let configureCustom: (CustomAPI) -> Bool
     @State private var setup = RouterSetup.saved
 
     var body: some View {
@@ -12,10 +13,36 @@ struct YourAIPage: View {
             FlightSection(footer: brain == .skydive ? "OpenAI hears you and sees your screen." : nil, inset: 18) {
                 Pick(title: "Skydive", note: "With your ChatGPT plan", chosen: brain == .skydive) { use(.skydive) }.accessibilityIdentifier("ai.skydive")
                 Pick(title: "Your own mix", note: "Through OpenRouter. Experimental", chosen: brain == .mix) { use(.mix) }.accessibilityIdentifier("ai.mix")
+                Pick(title: "Your own API", note: "OpenAI-compatible server and key. BYOK", chosen: brain == .custom) { use(.custom) }.accessibilityIdentifier("ai.custom")
             }
             if brain == .mix { MixSections(setup: $setup) }
+            if brain == .custom { CustomSections(configure: configureCustom) }
         }
         .onChange(of: setup) { _, next in RouterSetup.saved = next }
+    }
+}
+
+/// The owner's own OpenAI-compatible server (BYOK). Speech stays on this iPhone.
+private struct CustomSections: View {
+    let configure: (CustomAPI) -> Bool
+    @State private var saved = CustomAPI.read()
+    var body: some View {
+        FlightSection(footer: "Your server and its provider receive your screen and transcribed requests. Speech runs on this iPhone.") {
+            NavigationLink {
+                CustomAPIPage(save: { config in
+                    let ok = configure(config)
+                    saved = CustomAPI.read()
+                    return ok
+                })
+            } label: {
+                FlightRow(title: "Server", icon: "link") { RowArrow(value: saved.map { LocalizedStringKey($0.model) } ?? "Set up") }
+            }
+            .buttonStyle(RowButton()).accessibilityIdentifier("ai.custom.open")
+            if let saved {
+                FlightRow(title: "Endpoint", note: LocalizedStringKey(saved.base.absoluteString), icon: "globe")
+            }
+        }
+        .onAppear { saved = CustomAPI.read() }
     }
 }
 

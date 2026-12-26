@@ -5,6 +5,8 @@
 
 <p align="center"><img width="86%" src="Website/public/hero.webp" alt="Three iPhones during a call: a message being sent, Mobile Dive listening and a saved trip"></p>
 
+> **Fork note.** This copy removes the built-in packet-tunnel VPN and adds an **OpenAI-compatible BYOK** mode ("Your own API": base URL, key and model, with speech recognition on the iPhone). It needs an external VPN that returns `10.7.0.1` to the iPhone (for example WireGuard with EMP). See [FORK.md](FORK.md) for what changed and how to build it.
+
 **Starting with 1.0 (14), Mobile Dive runs on the iPhone itself.** If TestFlight still offers build 11, wait for the standalone update. Updating replaces the previous companion. You’ll set up your phone again. [Previous companion source](https://github.com/PallavAg/mobile-dive/tree/eaf5c9b414c2580a1f7b176abfa00a6922f8db22).
 
 ## First call
@@ -12,7 +14,7 @@
 <img src="Docs/Images/setup.webp" alt="Setup in five pages: start, approve in Settings, prepare, connect ChatGPT, done">
 
 1. Start on trusted Wi-Fi with an unlocked iPhone on iOS 27 or later. Tap **Pair this iPhone**, allow Local Network and approve Mobile Dive in Settings → Privacy & Security → Developer Mode. Restart if prompted. [No Developer Mode?](Docs/Troubleshooting.md#no-developer-mode)
-2. Tap **Check connection**. Approve the temporary VPN. If iOS needs Apple’s control files, Mobile Dive downloads 20.5 MB, sends Apple device details to approve them and installs them by itself. Setup tries again on its own when something is only briefly in the way. Use **Test one tap** before signing in.
+2. Connect a VPN that returns `10.7.0.1` to this iPhone (for example **WireGuard** with **EMP** and Included route `10.7.0.1/32`; see [Keep your own VPN](Docs/Troubleshooting.md#keep-your-own-vpn)). Then tap **Check connection**. If iOS needs Apple’s control files, Mobile Dive downloads 20.5 MB, sends Apple device details to approve them and installs them by itself. Setup tries again on its own when something is only briefly in the way. Use **Test one tap** before signing in.
 3. **Connect ChatGPT** using an account with Skydive access. This is an independent, experimental integration. The sign-in may appear as Codex. Only continue if you recognize and accept the request.
 4. Tap **Start Skydive**, enable the microphone, choose **Share Entire Screen** and dismiss the panel. At Home, say “Open Calculator and multiply 47 by 29.” Then try “Now add ten.” Look for 1,363 and then 1,373.
 5. Answer Skydive’s questions by voice, by replying to its notification or in Mobile Dive. Asking for something covers sending, posting or deleting what you named. It should still ask before paying, and only you can allow that.
@@ -26,6 +28,8 @@ To start without leaving your app, open Control Center, tap **+ → Add a Contro
 
 **Without a ChatGPT plan** (experimental), tap **Use OpenRouter instead** and pick your own models under Settings → Your AI. ElevenLabs then hears you, and the maker of your model sees the screen while it works. You pay OpenRouter for what you use.
 
+**With your own OpenAI-compatible API (BYOK)** (experimental), choose **Your own API** under Settings → Your AI. Enter the server’s base URL, a model ID and your key. Speech recognition runs on the iPhone; only text and screen pictures reach your server. Also works with an OpenAI-compatible server on your own network.
+
 ### When something goes wrong
 
 Every problem shows a code such as **MD-31**, what happened and numbered steps to fix it. Tap **Details** to copy a private report. The [troubleshooting guide](Docs/Troubleshooting.md) has the same codes with more background, and explains how to [keep your own VPN connected](Docs/Troubleshooting.md#keep-your-own-vpn).
@@ -38,11 +42,11 @@ Allow optional notifications to see answers and problems while using another app
 
 ## How it works
 
-ScreenCaptureKit captures the screen and microphone. WebRTC connects directly to OpenAI. A temporary local VPN lets the app reach the same phone’s paired developer services. Mobile Dive follows which app is in front while it works and drops actions meant for a previous one. It does not classify page content or filter actions by label. There’s no desktop relay or separate automation app.
+ScreenCaptureKit captures the screen and microphone. WebRTC connects directly to OpenAI. A VPN that returns `10.7.0.1` to the iPhone lets the app reach the same phone’s paired developer services; this fork no longer ships its own tunnel. Mobile Dive follows which app is in front while it works and drops actions meant for a previous one. It does not classify page content or filter actions by label. There’s no desktop relay or separate automation app.
 
 - **Setup** requires Developer Mode. If it’s missing, waiting to pair in Mobile Dive may make it appear, and pairing with Xcode once is the known way. Recovery worked on a previously prepared phone. First use on a never-paired phone is unverified.
 - **Cellular** needs Airplane Mode for a moment when a session starts, because iOS opens controls only on Wi-Fi or offline. The session keeps working after cellular returns.
-- **VPNs** run one at a time on iOS. Mobile Dive uses yours if it can return `10.7.0.1` to this iPhone. Otherwise the local VPN replaces it until the session ends.
+- **VPNs** run one at a time on iOS. This fork requires a VPN that returns `10.7.0.1` to this iPhone and never starts or stops one itself. Without one, setup and calls show MD-24.
 - **Controls** work in unlocked portrait mode. On iPhone Duo they’re meant to follow whichever screen is lit, open or closed. That is new and not yet confirmed on a real Duo. A call ends after 2 minutes without a request. Ambiguous names, iOS restrictions and Skydive refusals can prevent individual actions.
 
 ### Typing in other languages

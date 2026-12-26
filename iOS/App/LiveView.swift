@@ -24,7 +24,7 @@ struct LiveView: View {
     @State private var micDenied = AVAudioApplication.shared.recordPermission == .denied
 
     private enum Panel: Identifiable {
-        case settings, help, router
+        case settings, help, router, custom
         var id: Self { self }
     }
 
@@ -82,7 +82,7 @@ struct LiveView: View {
                             pendingCheck = false
                             model.dismissError()
                             completedSetup = true
-                        }, test: { showTest = true }, router: { sheet = .router })
+                        }, test: { showTest = true }, router: { sheet = .router }, custom: { sheet = .custom })
                 } else {
                     // Without the room, the same page scrolls.
                     ViewThatFits(in: .vertical) {
@@ -121,12 +121,13 @@ struct LiveView: View {
                 case .settings:
                     SettingsPage(
                         paired: setup.paired, signedIn: model.signedIn, canSignIn: setup.paired && (model.readyForLogin || model.brain.routed),
-                        brain: model.brain, use: model.use,
+                        brain: model.brain, use: model.use, configureCustom: model.configureCustom,
                         go: { step in
                             afterSheet = step
                             sheet = nil
                         }, signOut: model.signOut, close: { sheet = nil })
                 case .help: HelpPage { sheet = nil }
+                case .custom: CustomAPIPage(save: model.configureCustom)
                 case .router:
                     RouterPage(connect: {
                         afterSheet = .router
@@ -290,7 +291,7 @@ struct LiveView: View {
         if interrupted { return model.fault?.message ?? "" }
         if !model.status.isEmpty && model.phase != .idle { return model.status }
         switch model.phase {
-        case .idle: return micDenied ? "\(model.brain.name) needs to hear you." : model.checked ? "\(model.brain.name) can control this iPhone. The local VPN is off again." : ""
+        case .idle: return micDenied ? "\(model.brain.name) needs to hear you." : model.checked ? "\(model.brain.name) can control this iPhone." : ""
         case .live: return "Use any app. Come back here to reply or stop."
         case .waking, .connecting, .testing: return "Keep Mobile Dive open."
         case .sharing, .stopping: return ""
@@ -380,12 +381,12 @@ struct LiveView: View {
         } else if interrupted, let fault = model.fault, fault.fix == .pair {
             primary("Pair again", id: "repair", perform: setup.pair)
         } else if !model.signedIn {
-            primary("Connect \(model.brain.account)", id: "connect") { model.signIn() }
+            primary("Connect \(model.brain.account)", id: "connect") { if model.brain == .custom { sheet = .custom } else { model.signIn() } }
         } else if micDenied {
             primary("Open Settings", id: "microphone", perform: AppSettings.open)
         } else {
             HStack(spacing: 10) {
-                primary(interrupted ? "Try again" : model.brain.routed ? "Start talking" : "Start Skydive", id: "start", perform: model.start)
+                primary(interrupted ? "Try again" : model.brain == .skydive ? "Start Skydive" : "Start talking", id: "start", perform: model.start)
                 if !interrupted { SpeakButton() }
             }
         }
@@ -395,7 +396,8 @@ struct LiveView: View {
     }
     @ViewBuilder private var disclosure: some View {
         if settled {
-            Text(voiceNote ?? (model.brain.routed ? "\(RouterSetup.saved.hands.maker) gets your screen and ElevenLabs your voice during a call."
+            Text(voiceNote ?? (model.brain == .custom ? "Your server and its provider get your screen and transcribed requests during a call."
+                : model.brain.routed ? "\(RouterSetup.saved.hands.maker) gets your screen and ElevenLabs your voice during a call."
                 : "OpenAI sees your screen and hears you during a call."))
                 .font(.footnote).foregroundStyle(FlightPalette.detail).lineSpacing(2).multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .center)
                 .frame(maxWidth: .infinity, alignment: typeSize.isAccessibilitySize ? .leading : .center)
@@ -431,7 +433,7 @@ struct LiveView: View {
             idle, !showTest, page == nil
         else { return }
         switch action {
-        case .signIn: if model.brain.routed { sheet = .router } else { model.signIn() }
+        case .signIn: if model.brain == .custom { sheet = .custom } else if model.brain.routed { sheet = .router } else { model.signIn() }
         case .router: model.signIn(.mix)
         case .pair: setup.pair()
         case .guide:

@@ -28,8 +28,8 @@ struct Topic: Identifiable {
     static let setup = [
         Topic(question: "Where is Developer Mode?", title: "Approve Mobile Dive", id: "approve", words: "In Mobile Dive, tap Pair this iPhone. Then:", steps: Pairing.steps),
         Topic(question: "Can I keep my VPN on?", title: "Your own VPN", id: "vpn",
-            words: "iOS runs one VPN at a time, so a call pauses yours. Turn it back on afterward if it stays off.",
-            note: "Clash, sing-box and Surge can share theirs instead. Fix a problem has the setting."),
+            words: "Yes. This build never starts a VPN of its own. It needs a VPN that returns 10.7.0.1 to this iPhone, such as WireGuard with EMP and the Included route 10.7.0.1/32.",
+            note: "Fix a problem has the setting for each kind of VPN."),
         Topic(question: "Does it work on cellular?", title: "Starting on cellular", id: "cellular",
             words: "Yes, once a call has started. iOS only opens its controls on Wi-Fi or offline, so when Mobile Dive asks:",
             steps: ["Turn on **Airplane Mode**.", "Wait for Mobile Dive to connect.", "Turn it **off** again."]),

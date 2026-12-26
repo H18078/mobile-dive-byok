@@ -2,8 +2,10 @@ import CoreGraphics
 import Foundation
 
 /// A call without one live model. Streaming speech recognition listens, and a
-/// fast vision model does the steps. Both run through the owner's OpenRouter
-/// account. Each step sees only the newest screen, so an old one can't mislead it.
+/// fast vision model does the steps. `mix` runs through the owner's OpenRouter
+/// account. `custom` (BYOK) uses any OpenAI-compatible server with the owner's
+/// own key and listens on this iPhone. Each step sees only the newest screen,
+/// so an old one can't mislead it.
 @MainActor final class RouterCall: PhoneCall {
     private let microphone = LiveVoice(rate: 16_000)
     var voice: any VoiceInput { microphone }
@@ -13,7 +15,15 @@ import Foundation
     let setup: RouterSetup
     /// Tests switch it during a call.
     var hands: RouterModel
-    init(setup: RouterSetup) { self.setup = setup; hands = setup.fitted }
+    /// The owner's own OpenAI-compatible server, when it runs the call.
+    private let custom: CustomAPI?
+    /// Apple's speech recognition on this phone, for the BYOK call.
+    private var local: LocalEars?
+    init(setup: RouterSetup, custom: CustomAPI? = nil) {
+        self.setup = setup
+        self.custom = custom
+        hands = setup.fitted
+    }
 
     var valid: (() -> Bool)?
     var clear: (() -> Bool)?
@@ -68,11 +78,43 @@ import Foundation
 
     // MARK: Line
 
+    /// Speech recognition on this phone. No second account or speech service.
+    private func listenLocally() async throws {
+        let ears = LocalEars()
+        self.local = ears
+        try await ears.open()
+        microphone.send = { [weak ears] in ears?.send($0) }
+        active = true
+        pump = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(20))
+                await self?.follow()
+            }
+        }
+        try await onConnected?()
+        defer { ears.close() }
+        while let words = try await ears.next() {
+            guard active else { return }
+            listen(words)
+        }
+        if active { throw URLError(.networkConnectionLost) }
+    }
+
     func connect(account: GlideAccount, capture: PhoneCapture, earlier: String?) async throws {
-        guard let key = RouterVault.read() else { throw GlideError.account("Connect OpenRouter first.") }
-        self.key = key
         self.capture = capture
         history.removeAll { $0["role"] as? String == "system" }
+        if custom != nil {
+            do { try await listenLocally() }
+            catch is CancellationError { throw CancellationError() }
+            catch let fault as FlightFault { throw fault }
+            catch {
+                mayRejoin = false
+                throw FlightFault.service("Check on-device speech under Your AI and try again.", by: "Your API")
+            }
+            return
+        }
+        guard let key = RouterVault.read() else { throw GlideError.account("Connect OpenRouter first.") }
+        self.key = key
         var greeted = false, failures = 0
         // Only listening needs a lasting line. If it drops, the work goes on.
         while true {
@@ -120,10 +162,11 @@ import Foundation
         work?.cancel(); work = nil
         early?.gate.shut(); early = nil
         ears?.close(); ears = nil
+        local?.close(); local = nil
         capture = nil
         shown = nil
         http.invalidateAndCancel()
-        if requests > 0 {
+        if custom == nil, requests > 0 {
             RouterTally.last = RouterTally(model: hands.name, requests: requests, steps: answers, first: RouterTally.middle(firsts), each: RouterTally.middle(paces), dollars: spent)
             requests = 0
         }
@@ -328,6 +371,19 @@ import Foundation
                 counters["hands-failed", default: 0] += 1
                 let refusal = error as? Refusal
                 onTrouble?("hands \(refusal?.status ?? (error as NSError).code)")
+                if custom != nil {
+                    mayRejoin = false
+                    let message: String
+                    if let refusal {
+                        message = "HTTP \(refusal.status). Check the endpoint, API key and model under Your AI."
+                    } else if (error as? URLError)?.code == .cannotParseResponse {
+                        message = "Choose a model with streaming chat completions, image input and tool calls."
+                    } else {
+                        message = "Couldn’t reach your API. Check the address and network under Your AI."
+                    }
+                    onError?(.service(message, by: "Your API"))
+                    return
+                }
                 // Worth asking again. A refused key or used-up credit isn't.
                 if let refusal, [401, 402, 403].contains(refusal.status) || strikes > 8 { mayRejoin = false; onError?(refusal.fault); return }
                 try? await Task.sleep(for: .milliseconds(300))
@@ -529,13 +585,19 @@ import Foundation
     /// With `watch`, a screen that moves on ends this with `Moved`, so a new
     /// picture can go out at once instead of an answer to an old one.
     private func ask(_ messages: [[String: Any]], watch: Bool) throws -> AsyncThrowingStream<Piece, Error> {
-        var request = URLRequest(url: URL(string: "https://openrouter.ai/api/v1/chat/completions")!, timeoutInterval: 20)
-        request.httpMethod = "POST"
-        request.setValue("Bearer " + key, forHTTPHeaderField: "Authorization")
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue("Mobile Dive", forHTTPHeaderField: "X-Title")
+        let body = setup.body(messages, hands: hands, folds: capture?.pose?.folds == true)
+        var request: URLRequest
+        if let custom {
+            request = try custom.completion(body)
+        } else {
+            request = URLRequest(url: URL(string: "https://openrouter.ai/api/v1/chat/completions")!, timeoutInterval: 20)
+            request.httpMethod = "POST"
+            request.setValue("Bearer " + key, forHTTPHeaderField: "Authorization")
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.setValue("Mobile Dive", forHTTPHeaderField: "X-Title")
+            request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        }
         request.networkServiceType = .responsiveData
-        request.httpBody = try JSONSerialization.data(withJSONObject: setup.body(messages, hands: hands, folds: capture?.pose?.folds == true))
         let looked = seen, started = now, sent = request
         return AsyncThrowingStream { feed in
             var chosen = false
@@ -552,8 +614,10 @@ import Foundation
                         throw Refusal(status: status)
                     }
                     for try await line in bytes.lines {
-                        guard line.hasPrefix("data: "), line != "data: [DONE]",
-                              let event = (try? JSONSerialization.jsonObject(with: Data(line.dropFirst(6).utf8))) as? [String: Any] else { continue }
+                        guard line.hasPrefix("data:") else { continue }
+                        let payload = line.dropFirst(5).drop(while: { $0 == " " })
+                        if payload == "[DONE]" { break }
+                        guard let event = (try? JSONSerialization.jsonObject(with: Data(payload.utf8))) as? [String: Any] else { continue }
                         if let error = event["error"] as? [String: Any] { throw Refusal(status: error["code"] as? Int ?? 500) }
                         if let cost = (event["usage"] as? [String: Any])?["cost"] as? Double { self?.spent += cost }
                         let delta = ((event["choices"] as? [[String: Any]])?.first?["delta"]) as? [String: Any]
@@ -565,6 +629,7 @@ import Foundation
                         if !piece.calls.isEmpty || piece.text?.isEmpty == false { chosen = true }
                         feed.yield(piece)
                     }
+                    if !chosen, self?.custom != nil { throw URLError(.cannotParseResponse) }
                     feed.finish()
                 } catch { feed.finish(throwing: error) }
             }
@@ -581,6 +646,7 @@ import Foundation
     /// is sent after a while, and whichever answers first counts.
     private func first(_ request: URLRequest) async throws -> (URLSession.AsyncBytes, URLResponse) {
         let http = http
+        if custom != nil { return try await http.bytes(for: request, delegate: CustomEndpoint()) }
         #if DEBUG
         let meter = Meter { [weak self] note in Task { @MainActor in self?.timings.append(note) } }
         #else
@@ -612,6 +678,7 @@ import Foundation
     }
     /// Opens the connection before the first request needs it.
     private func warm() {
+        guard custom == nil else { return }
         var request = URLRequest(url: URL(string: "https://openrouter.ai/api/v1/key")!, timeoutInterval: 8)
         request.setValue("Bearer " + key, forHTTPHeaderField: "Authorization")
         let http = http

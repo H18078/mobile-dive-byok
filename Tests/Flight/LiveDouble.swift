@@ -41,7 +41,7 @@ struct SelfCheckView: View {
         case "help": HelpPage {}
         case "router": RouterPage(connect: {}, paste: { _ in nil }, close: {})
         case "settings", "settings-new":
-            SettingsPage(paired: kind == "settings", signedIn: kind == "settings", canSignIn: false, brain: .skydive, use: { _ in }, go: { _ in }, signOut: {}, close: {})
+            SettingsPage(paired: kind == "settings", signedIn: kind == "settings", canSignIn: false, brain: .skydive, use: { _ in }, configureCustom: { _ in false }, go: { _ in }, signOut: {}, close: {})
         default:
             NavigationStack(path: .constant([kind])) { Color.clear.navigationDestination(for: String.self) { _ in inner } }
                 .foregroundStyle(FlightPalette.ink).tint(FlightPalette.ink)
@@ -51,8 +51,9 @@ struct SelfCheckView: View {
         switch kind {
         case "connection": ConnectionPage(paired: true) { _ in }
         case "keyboard": KeyboardPage(selected: .constant(TypingLayout.defaultID))
-        case "ai": YourAIPage(brain: .skydive) { _ in }
-        case "mix": YourAIPage(brain: .mix) { _ in }
+        case "ai": YourAIPage(brain: .skydive, use: { _ in }, configureCustom: { _ in false })
+        case "mix": YourAIPage(brain: .mix, use: { _ in }, configureCustom: { _ in false })
+        case "custom": YourAIPage(brain: .custom, use: { _ in }, configureCustom: { _ in false })
         case "action", "control", "siri": StartWayPage(way: StartWay(rawValue: kind)!)
         default: TopicPage(topic: (Topic.talk + Topic.setup).first { $0.id == kind }!)
         }
@@ -66,8 +67,12 @@ enum SelfCheck {
     }
 }
 
-/// No key and no network here.
+/// No key, no speech and no network here.
 enum RouterVault { static func read() -> String? { nil } }
+enum LocalEars {
+    static func prepare() async {}
+    static var trouble: String? { nil }
+}
 enum RouterProbe {
     enum Outcome { case hit(seconds: Double), turned(pixels: Bool), missed, failed(String) }
     static func run(_ setup: RouterSetup) async -> Outcome { .hit(seconds: 1.2) }
@@ -86,6 +91,7 @@ enum RouterProbe {
     @Published var phase: SoloPhase = .idle
     @Published var brain = Brain.skydive
     func use(_ next: Brain) { brain = next }
+    func configureCustom(_ config: CustomAPI) -> Bool { false }
     func connect(key: String) async -> String? { "OpenRouter didn’t accept that key." }
     @Published var signedIn = ProcessInfo.processInfo.arguments.contains("--test-signed-in")
     @Published var signingIn = false

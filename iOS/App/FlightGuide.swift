@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 /// Each screen follows a real setup milestone. Only the owner can approve
-/// pairing, the local VPN, installation or account access.
+/// pairing, their VPN, installation or account access.
 struct FlightGuide: View {
     @ObservedObject var model: FlightLive
     @ObservedObject var device: FlightModel
@@ -10,6 +10,8 @@ struct FlightGuide: View {
     let test: () -> Void
     /// Opens the page about OpenRouter, the other account that works.
     let router: () -> Void
+    /// Opens the page for an OpenAI-compatible server with the owner's own key.
+    let custom: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduced
     @Environment(\.dynamicTypeSize) private var type
     @Environment(\.scenePhase) private var scene
@@ -47,7 +49,7 @@ struct FlightGuide: View {
         if model.supportStep.busy { return Page(title: "Preparing your iPhone", words: "Keep Mobile Dive open. This happens once.") }
         if busy {
             if !model.todo.isEmpty { return Page(title: model.todoNow == 2 ? "Go back online" : "Go offline for a moment", words: model.todoNow == 2 ? "" : "iOS can’t open its controls on cellular alone.", steps: model.todo, now: model.todoNow) }
-            return Page(title: "Checking your iPhone", words: "If iOS asks to add a VPN, tap Allow and enter your passcode.", note: model.status)
+            return Page(title: "Checking your iPhone", words: "Keep your VPN on while Mobile Dive checks this iPhone.", note: model.status)
         }
         if fresh {
             return Page(title: device.title.isEmpty ? "Your iPhone,\nby voice" : device.title,
@@ -61,14 +63,17 @@ struct FlightGuide: View {
         }
         if complete { return Page(title: "You’re all set", words: "Start a call, share your screen and say what you need.", note: "iOS asks for your screen and microphone every time.") }
         if verified {
+            if model.brain == .custom {
+                return Page(title: "Connect your API", words: "Your iPhone is ready. Enter the OpenAI-compatible server, model and key you want to use.")
+            }
             return model.brain.routed
                 ? Page(title: "Connect OpenRouter", words: "Your iPhone is ready. Connect the account that runs your own models.")
                 : Page(title: "Connect ChatGPT", words: "Your iPhone is ready. Skydive comes with ChatGPT Pro and Business Premium. Plus has a limited trial.",
                     note: "Independent app. Sign-in may say Codex.")
         }
-        return Page(title: "Check your iPhone", words: "Make sure Skydive can tap and type here.",
-            steps: ["Tap **Check connection**.", "If iOS asks to add a VPN, tap **Allow** and enter your passcode.", "Keep Mobile Dive open until it’s done."],
-            note: "The local VPN may disconnect yours. Setup may download 20.5 MB and send device details to Apple.")
+        return Page(title: "Check your iPhone", words: "Make sure Mobile Dive can tap and type here.",
+            steps: ["Tap **Check connection**.", "Turn on a VPN that returns **10.7.0.1** to this iPhone, such as **WireGuard** with **EMP**.", "Keep Mobile Dive open until it’s done."],
+            note: "Setup may download 20.5 MB and send device details to Apple.")
     }
 
     var body: some View {
@@ -111,7 +116,7 @@ struct FlightGuide: View {
                     FlightRow(title: "What it is", note: "Apple’s Developer Disk Image. Use it only if you’re authorized to use Apple’s developer tools.", icon: "iphone")
                     FlightRow(title: "Where it comes from", note: "The doronz88 mirror on GitHub, or its copy on jsDelivr. Every file is checked against Xcode 27C47.", icon: "arrow.down")
                     FlightRow(title: "What Apple gets", note: "Device identifiers, to approve the files. Never your screen or microphone.", icon: "lock")
-                    FlightRow(title: "Your own VPN", note: "It stays on until the download is done.", icon: "network")
+                    FlightRow(title: "Your own VPN", note: "It stays on. Mobile Dive never stops it.", icon: "network")
                 }
                 Button("Check again") {
                     recheck = true
@@ -238,16 +243,24 @@ struct FlightGuide: View {
             button("Done", "finish", action: finish)
         }
     }
-    /// Either account is enough.
+    /// Any of the three accounts is enough.
     @ViewBuilder private var account: some View {
-        if model.brain.routed { button("Connect OpenRouter", "connect", action: router) }
+        if model.brain == .custom { button("Connect Your API", "connect", action: custom) }
+        else if model.brain.routed { button("Connect OpenRouter", "connect", action: router) }
         else { button("Connect ChatGPT", "connect") { model.signIn() } }
     }
     @ViewBuilder private var otherAccount: some View {
-        if model.brain.routed {
-            Button("Use ChatGPT instead") { model.signIn(.skydive) }.accessibilityIdentifier("flight.connect.other")
-        } else {
-            Button("Use OpenRouter instead", action: router).accessibilityIdentifier("flight.connect.other")
+        VStack(spacing: 0) {
+            if model.brain == .skydive {
+                Button("Use OpenRouter instead", action: router).accessibilityIdentifier("flight.connect.other")
+                Button("Use your own API instead", action: custom).accessibilityIdentifier("flight.connect.custom")
+            } else if model.brain == .mix {
+                Button("Use ChatGPT instead") { model.signIn(.skydive) }.accessibilityIdentifier("flight.connect.other")
+                Button("Use your own API instead", action: custom).accessibilityIdentifier("flight.connect.custom")
+            } else {
+                Button("Use ChatGPT instead") { model.signIn(.skydive) }.accessibilityIdentifier("flight.connect.other")
+                Button("Use OpenRouter instead", action: router).accessibilityIdentifier("flight.connect.router")
+            }
         }
     }
     private func check() {

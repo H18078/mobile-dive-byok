@@ -1,3 +1,5 @@
+> **Fork note (no built-in VPN, BYOK).** In this fork the `MobileDiveRoute` packet-tunnel extension and the Network Extension entitlement are removed. `RecoveryTunnel` only accepts a VPN that already returns `10.7.0.1` to this iPhone (for example WireGuard with EMP); without one, setup shows MD-24. A third brain, `custom`, runs any OpenAI-compatible server with the owner's key and listens with Apple's on-device speech recognition. The packet-tunnel and "local VPN" text below describes upstream Mobile Dive. See [FORK.md](../FORK.md).
+
 # A session on one phone
 
 The owner pairs locally on Wi-Fi. The pairing is stored in the Keychain. The app and its embedded extension share a provider identifier, not a shared credentials store. The extension handles a bounded local route to developer services on this phone. A user can remove the local pairing and VPN through the tap-test menu. Revoke system trust separately under Developer Mode.

@@ -83,6 +83,11 @@ extension FlightFault {
         steps: ["Open **Settings › General › VPN & Device Management › VPN**.",
                 "Turn off **Mobile Dive Local**.",
                 "Come back and try again."])
+    static let vpnNeeded = Self(code: 24, title: "Turn on your VPN",
+        message: "This build doesn’t start a VPN of its own. It needs a VPN that returns 10.7.0.1 to this iPhone.",
+        steps: ["Connect a VPN that returns **10.7.0.1** to this iPhone, such as **WireGuard** with **EMP** and Included route **10.7.0.1/32**.",
+                "Turn off **Include all networks** and forced tunnel routes in that VPN.",
+                "Come back and tap **Try again**."])
 
     // MARK: 30–39 Opening controls
     static let cellular = Self(code: 30, title: "Start once without cellular",
@@ -203,7 +208,7 @@ extension FlightFault {
         message: "Mobile Dive couldn’t confirm a safe place to start.",
         steps: ["Keep your iPhone unlocked and upright, then start again."])
     static let setupTimeout = Self(code: 64, title: "Setup took too long",
-        message: "Mobile Dive stopped, so its local VPN wouldn’t stay on.",
+        message: "Mobile Dive took too long to finish starting.",
         steps: ["Tap **Try again**.",
                 "If it repeats, restart your iPhone."])
 
@@ -226,7 +231,11 @@ extension FlightFault {
     static func service(_ message: String, by name: String = "Skydive") -> Self {
         Self(code: 73, title: "Couldn’t reach \(name)", message: message,
              steps: ["Check your internet connection and try again.",
-                     "Need your VPN? A call replaces it. The guide under **Details** shows how to share one."])
+                     "A call needs a VPN that returns 10.7.0.1 to this iPhone. **Details** shows how."])
+    }
+    static func speech(_ message: String) -> Self {
+        Self(code: 77, title: "Your iPhone can’t hear you yet", message: message,
+             steps: ["Stay on Wi-Fi with Mobile Dive open for a minute, then start again.", "If it repeats, restart your iPhone."])
     }
     static func account(_ message: String, at name: String = "ChatGPT") -> Self {
         Self(code: 74, title: "\(name) needs attention", message: message, fix: .signIn)
@@ -276,7 +285,7 @@ extension FlightFault {
         .cellular, .notFound, .occupied, .pairingRejected, .identity, .verification, .tunnel, .services, .locked, .internalProblem,
         .developerMode, .supportWiFi, .download, .storage, .integrity, .request, .apple, .denied, .install, .settling, .existing, .inventory, .paused,
         .foreground, .panelOpen, .networkChange, .home, .setupTimeout, .restoreCellular,
-        .session("Ended."), .microphone, .noMedia, .service("Unavailable."), .account("Expired."),
+        .session("Ended."), .microphone, .noMedia, .service("Unavailable."), .account("Expired."), .speech("Unavailable."),
         .refused(ServiceTrouble([:])), .refused(ServiceTrouble([:], status: 403))]
 }
 

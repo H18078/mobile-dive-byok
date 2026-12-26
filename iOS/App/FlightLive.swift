@@ -93,13 +93,20 @@ import AVFAudio
     private var app:UIApplication {UIApplication.shared}
     /// Who runs the phone. Changed between calls only.
     @Published private(set) var brain=Brain.chosen
-    private var connected:Bool {brain.routed ? RouterVault.saved : account.signedIn}
+    private var connected:Bool {
+        switch brain {
+        case .skydive: account.signedIn
+        case .mix: RouterVault.saved
+        case .custom: CustomAPI.saved
+        }
+    }
     func use(_ next:Brain){
         guard phase == .idle,!signingIn,next != brain else {return}
         Brain.chosen=next;brain=next;signedIn=connected;lastAnswer=nil;dismissError()
     }
     private func dial()->any PhoneCall {
-        brain.routed ? RouterCall(setup:.saved) : PhoneSession()
+        if brain == .custom, let config=CustomAPI.read() { return RouterCall(setup:config.setup,custom:config) }
+        return brain.routed ? RouterCall(setup:.saved) : PhoneSession()
     }
     private var knownPhase="idle"
     init(){
@@ -177,7 +184,7 @@ import AVFAudio
         guard phase == .idle,!signingIn else {return}
         let before=brain
         if let next {use(next)}
-        guard !signedIn else {return}
+        guard !signedIn,brain != .custom else {return}
         signingIn=true;dismissError()
         auth=Task{
             defer {signingIn=false;signedIn=connected;auth=nil}
@@ -198,9 +205,23 @@ import AVFAudio
         use(.mix);signedIn=connected;dismissError()
         return nil
     }
+    /// Saves an OpenAI-compatible server and key its owner entered, and switches to it.
+    func configureCustom(_ config:CustomAPI)->Bool {
+        guard phase == .idle,!signingIn else {return false}
+        do {try config.save()} catch {return false}
+        Brain.chosen = .custom;brain = .custom;signedIn=connected;lastAnswer=nil;dismissError()
+        return signedIn
+    }
     func signOut(){
         guard !signingIn,phase == .idle else {return}
-        do {if brain.routed {try RouterVault.clear()} else {try account.logout()};signedIn=false;lastAnswer=nil;dismissError()}
+        do {
+            switch brain {
+            case .custom: try CustomAPI.clear()
+            case .mix: try RouterVault.clear()
+            case .skydive: try account.logout()
+            }
+            signedIn=false;lastAnswer=nil;dismissError()
+        }
         catch {explain(.account("Unlock your phone and try again."))}
     }
 
@@ -541,9 +562,10 @@ import AVFAudio
     private func readable(_ e:Error)->FlightFault {
         if let fault=e as? FlightFault {return fault}
         if let problem=e as? FlightAssets.Problem {return problem.fault.traced("\(problem) · \(FlightAssets.source)")}
-        if let glide=e as? GlideError {return glide.account ? .account(glide.message,at:brain.account) : .service(glide.message,by:brain.routed ? "OpenRouter" : "Skydive")}
+        let by = brain == .skydive ? "Skydive" : brain.account
+        if let glide=e as? GlideError {return glide.account ? .account(glide.message,at:brain.account) : .service(glide.message,by:by)}
         let code=e as NSError
-        return .service("Couldn’t reach \(brain.routed ? "OpenRouter" : "OpenAI").",by:brain.routed ? "OpenRouter" : "Skydive").traced("\(code.domain) \(code.code)")
+        return .service("Couldn’t reach \(brain == .skydive ? "OpenAI" : brain.account).",by:by).traced("\(code.domain) \(code.code)")
     }
     private func check(_ id:UUID)throws {
         try Task.checkCancellation()

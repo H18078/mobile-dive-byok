@@ -5,7 +5,7 @@ Every problem in Mobile Dive has a code such as **MD-31**. The app shows what ha
 ## Try these first
 
 1. Join Wi-Fi, keep the iPhone unlocked and stay in Mobile Dive.
-2. Disconnect other VPNs, or [let Mobile Dive share yours](#keep-your-own-vpn).
+2. Connect a VPN that returns `10.7.0.1` to this iPhone ([how](#keep-your-own-vpn)).
 3. Restart the iPhone and unlock it. This restarts the iOS service Mobile Dive connects to.
 4. In Settings → Connection, tap **Check connection**, then **Test one tap**. Both work without a ChatGPT account.
 
@@ -21,24 +21,23 @@ One other project [reports](https://github.com/barismd/BariStore/blob/main/docs/
 
 ## Keep your own VPN
 
-iOS runs one VPN at a time. Mobile Dive Local normally replaces yours until the session ends, and OpenAI is then reached without it.
-
-If your VPN app can return `10.7.0.1` to this iPhone, Mobile Dive notices, uses it and leaves your VPN connected. You don’t have to change anything in Mobile Dive. The report then says `Route: your VPN`.
+This fork has no VPN extension of its own. It needs a VPN that returns `10.7.0.1` to this iPhone and uses it as it is. Without one, setup and calls stop with [MD-24](#md-24). You don’t have to change anything in Mobile Dive. The report then says `Route: your VPN`.
 
 | App | Setting |
 |---|---|
+| WireGuard with EMP | Enable WireGuard’s EMP in its companion app, turn **Included route 10.7.0.1/32** on, and turn **Include all networks** and forced tunnel routes off |
 | sing-box 1.12 or later | Add `"loopback_address": ["10.7.0.1"]` to the `tun` inbound ([documentation](https://sing-box.sagernet.org/configuration/inbound/tun/)) |
 | Clash Mi and other mihomo apps | Add `loopback-address: [10.7.0.1]` under `tun:` ([example](https://github.com/StikDebug/StikDebug/blob/main/loopback.yaml)) |
 | Surge 5.23 or later | In Enhanced Mode, add `10.7.0.1/32` to `tun-included-routes` and `10.7.0.1 = reflect` under `[IP Rewrite]` ([documentation](https://manual.nssurge.com/features/ip-rewrite.html)) |
 | Shadowrocket 2.2.91 to 2.2.93 | Settings → Misc (or Other) → Include Route 10.7.0.1/32, then reconnect. [Missing in 2.2.94](#shadowrocket-2294) |
 
-These settings come from each app’s documentation or from other on-device tools. We haven’t tested every app. Other VPNs, including Tailscale and most commercial ones, don’t offer this and will be replaced during a session.
+These settings come from each app’s documentation or from other on-device tools. We haven’t tested every app. Other VPNs, including Tailscale and most commercial ones, don’t offer this and can’t be used with this fork.
 
 ### Shadowrocket 2.2.94
 
 People report that the Include Route switch is gone in 2.2.94. TUN Included Routes in a configuration doesn’t replace it. [Others found](https://github.com/nikiz24/shadowrocket-sidestore-rules) that the switch is needed either way, and that a list with only `10.7.0.1/32` leaves out the route to the internet. Remove it if you added it.
 
-We don’t know another way in this version. Leave Shadowrocket as it was and Mobile Dive uses its own VPN during a call. Reconnect Shadowrocket afterward. If you can only reach OpenAI through a VPN, use one of the other apps above.
+We don’t know another way in this version. Use one of the other apps above instead.
 
 ## Read a report
 
@@ -46,7 +45,7 @@ A report has fixed words and numbers only. It never contains names, addresses, a
 
 | Line | Meaning |
 |---|---|
-| `Route` | Whether Mobile Dive Local or your own VPN carried the connection |
+| `Route` | Always `your VPN` in this fork |
 | `Pairing service: advertised` | iOS named the port it is using |
 | `silent · greeting no-answer port 49152` | Something accepted the connection and wasn’t the pairing service |
 | `search-found 8953 ports` | The service had moved, and Mobile Dive found it |
@@ -172,6 +171,16 @@ Mobile Dive couldn’t confirm that Mobile Dive Local is off.
 
 1. In Settings → General → VPN & Device Management → VPN, turn off Mobile Dive Local.
 2. Come back and try again.
+
+### MD-24
+
+**Turn on your VPN**
+
+This build doesn’t start a VPN of its own. It needs a VPN that returns 10.7.0.1 to this iPhone.
+
+1. Connect a VPN that returns 10.7.0.1 to this iPhone, such as WireGuard with EMP and Included route 10.7.0.1/32.
+2. Turn off Include all networks and forced tunnel routes in that VPN.
+3. Come back and tap Try again.
 
 ## Opening controls
 
@@ -531,3 +540,12 @@ OpenAI turned down the ChatGPT account you connected (HTTP 401 or 403). This is 
 3. If you have more than one account or workspace, sign out in Mobile Dive and connect the right one.
 
 Plans and regions change. [OpenAI’s Skydive page](https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac) has the current list. Up to build 20 this appeared as MD-73.
+
+### MD-77
+
+**Your iPhone can’t hear you yet**
+
+iOS is still getting its speech recognizer ready for your language, or it isn’t available on this iPhone.
+
+1. Stay on Wi-Fi with Mobile Dive open for a minute, then start again.
+2. If it repeats, restart your iPhone.

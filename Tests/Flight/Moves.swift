@@ -71,6 +71,24 @@ enum RouterVault { static func read() -> String? { nil } }
         // A name can carry how it runs, and an unlisted one still says who made it.
         precondition(RouterCatalog.find("openai/x:nitro", in: list)?.id == "openai/x:nitro" && RouterCatalog.find("openai/y", in: list) == nil)
         precondition(RouterModel.named("acme/seer").maker == "Acme")
+        // A BYOK endpoint is normalised to its …/v1 base, and only standard fields go out.
+        for bad in ["", "api.example.com", "ftp://example.com/v1", "http://example.com/v1", "http://192.169.1.2/v1",
+                    "https://user@example.com/v1", "https://example.com/v1?key=x", "https://example.com/v1#frag"] {
+            precondition(CustomAPI.endpoint(bad) == nil, bad)
+        }
+        precondition(CustomAPI.endpoint("https://api.example.com")?.absoluteString == "https://api.example.com/v1")
+        precondition(CustomAPI.endpoint("https://api.example.com/v1/chat/completions/")?.absoluteString == "https://api.example.com/v1")
+        precondition(CustomAPI.endpoint("http://192.168.1.2:8317")?.absoluteString == "http://192.168.1.2:8317/v1")
+        precondition(CustomAPI.endpoint("http://localhost:11434/v1")?.absoluteString == "http://localhost:11434/v1")
+        let byok = CustomAPI(base: CustomAPI.endpoint("https://api.example.com/v1")!, model: "vision-1", key: "synthetic")
+        let byokBody = byok.setup.body([["role": "user", "content": "fixture"]], hands: byok.setup.hands, folds: false)
+        let byokRequest = try! byok.completion(byokBody)
+        precondition(byokRequest.url?.absoluteString == "https://api.example.com/v1/chat/completions" && byokRequest.httpMethod == "POST")
+        precondition(byokRequest.value(forHTTPHeaderField: "Authorization") == "Bearer synthetic")
+        let byokPayload = try! JSONSerialization.jsonObject(with: byokRequest.httpBody!) as! [String: Any]
+        precondition(byokPayload["model"] as? String == "vision-1" && byokPayload["stream"] as? Bool == true)
+        precondition(byokPayload["provider"] == nil && byokPayload["reasoning"] == nil && byokPayload["usage"] == nil)
+        precondition(byokPayload["messages"] != nil && byokPayload["tools"] != nil)
         print("Passed model steps, typing, goodbyes and instant commands")
     }
 }

@@ -109,7 +109,7 @@ struct FlightView: View {
                     }
                     .frame(maxWidth: 480)
                     if fault == nil, !model.busy, !model.pairing {
-                        Text(model.paired ? "Uses a local VPN, which may disconnect yours." : "The pairing stays on this iPhone.")
+                        Text(model.paired ? "Needs your VPN that returns 10.7.0.1 to this iPhone." : "The pairing stays on this iPhone.")
                             .font(.footnote).foregroundStyle(FlightPalette.detail).fixedSize(horizontal: false, vertical: true)
                     }
                 }

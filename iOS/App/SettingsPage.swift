@@ -19,6 +19,7 @@ struct SettingsPage: View {
     let canSignIn: Bool
     let brain: Brain
     let use: (Brain) -> Void
+    let configureCustom: (CustomAPI) -> Bool
     let go: (SettingsStep) -> Void
     let signOut: () -> Void
     let close: () -> Void
@@ -48,8 +49,8 @@ struct SettingsPage: View {
                 }
             }
             FlightSection {
-                NavigationLink { YourAIPage(brain: brain, use: use) } label: {
-                    FlightRow(title: "Your AI", icon: "sparkles") { RowArrow(value: brain.routed ? "Your own mix" : "Skydive") }
+                NavigationLink { YourAIPage(brain: brain, use: use, configureCustom: configureCustom) } label: {
+                    FlightRow(title: "Your AI", icon: "sparkles") { RowArrow(value: brain.routed ? "Your own mix" : brain == .custom ? "Your own API" : "Skydive") }
                 }
                 .buttonStyle(RowButton()).accessibilityIdentifier("settings.brain")
                 KeyboardChoice()
@@ -113,25 +114,21 @@ struct ConnectionPage: View {
     let paired: Bool
     let go: (SettingsStep) -> Void
     @State private var removing = false
-    @AppStorage(ControlVPN.key) private var switchVPN = ControlVPN.defaultValue
     var body: some View {
         ChoicePage(title: "Connection") {
-            FlightSection(footer: paired ? "Checks use a local VPN, which may disconnect yours." : nil) {
+            FlightSection(footer: paired ? "Checks need your VPN that returns 10.7.0.1 to this iPhone." : nil) {
                 if paired {
                     step("Check connection", "checkmark.circle", id: "check", .check)
                     step("Test one tap", "hand.tap", id: "test", .test)
                 }
                 step("Setup guide", "list.number", id: "guide", .guide)
             }
-            FlightSection(footer: "For calls that start outside the app. Off, they fail while another VPN is on.") {
-                Switch(title: "Replace another VPN", icon: "network", on: $switchVPN)
-            }
             if paired {
                 FlightSection(footer: "Pair again if iOS stops accepting this iPhone.") {
                     step("Pair again", "link", id: "settings.repair", .pair)
                     Button { removing = true } label: { FlightRow(title: "Remove pairing", icon: "trash").foregroundStyle(FlightPalette.stop) }
                         .buttonStyle(RowButton()).accessibilityIdentifier("flight.forget")
-                        .confirmationDialog("Remove the pairing and local VPN?", isPresented: $removing, titleVisibility: .visible) {
+                        .confirmationDialog("Remove the pairing?", isPresented: $removing, titleVisibility: .visible) {
                             Button("Remove pairing", role: .destructive) { go(.forget) }
                         } message: {
                             Text("Skydive can’t control this iPhone until you pair again.")

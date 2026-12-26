@@ -1,6 +1,6 @@
 # Development
 
-Use Xcode 27.3 with its iOS SDK, XcodeGen, Rust 1.95.0, Python 3 and a signing team supporting Network Extensions for the app and the route. For a first build on macOS from the repository root, run
+Use Xcode 27.3 with its iOS SDK, XcodeGen, Rust 1.95.0 and Python 3. This fork has no Network Extension target, so a free Apple Account can sign it (see [FORK.md](../FORK.md)). For a first build on macOS from the repository root, run
 
 ```sh
 rustup toolchain install 1.95.0
