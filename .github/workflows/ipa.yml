@@ -1,0 +1,102 @@
+name: Build unsigned IPA
+
+# Builds the fork without signing and publishes the IPA as an artifact and a
+# release asset. Sign it on your own device with your certificate (or a free
+# Apple Account through a sideloading tool).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: unsigned-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ipa:
+    # Runner image "xcode-27": macOS 27 arm64 with Xcode 27.3 (iOS SDK 27.3).
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode 27.3
+        run: |
+          set -euo pipefail
+          X=/Applications/Xcode_27.3.app
+          if [ ! -d "$X" ]; then X=$(ls -d /Applications/Xcode_27.3*.app 2>/dev/null | head -1); fi
+          if [ ! -d "$X" ]; then X=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort | tail -1); fi
+          sudo xcode-select -s "$X"
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i iphoneos
+
+      - name: Rust 1.95.0 with the iOS target
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.95.0 --profile minimal
+          rustup target add --toolchain 1.95.0 aarch64-apple-ios
+          rustup toolchain list | head -5
+
+      - name: Install XcodeGen
+        run: |
+          set -euo pipefail
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen || HOMEBREW_NO_AUTO_UPDATE=1 brew upgrade xcodegen
+          xcodegen --version
+
+      - name: Prepare (WebRTC, Rust static library, Xcode project)
+        run: FLIGHT_FETCH_LOCKED=1 bash Tools/prepare.sh
+
+      - name: Offline tests (report only)
+        id: tests
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          make test 2>&1 | tee build/tests.log
+
+      - name: Build unsigned app
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project build/TestFlight/src/MobileDive.xcodeproj \
+            -scheme MobileDive \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/dd \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" \
+            build 2>&1 | tee build/xcodebuild.log | tail -30
+
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          APP=$(find build/dd/Build/Products/Release-iphoneos -maxdepth 1 -name 'MobileDive.app' | head -1)
+          test -n "$APP"
+          rm -rf build/ipa && mkdir -p build/ipa/Payload
+          cp -R "$APP" build/ipa/Payload/
+          (cd build/ipa && zip -qry ../MobileDive-unsigned.ipa Payload)
+          ls -lh build/MobileDive-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MobileDive-unsigned-ipa
+          path: build/MobileDive-unsigned.ipa
+          if-no-files-found: error
+
+      - name: Release the IPA
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="ipa-${{ github.run_number }}"
+          gh release create "$TAG" build/MobileDive-unsigned.ipa \
+            --title "Unsigned IPA build ${{ github.run_number }}" \
+            --notes "Unsigned fork build based on Mobile Dive 1.0 (33): no built-in VPN (needs an external loopback VPN such as Shadowrocket Include Route 10.7.0.1/32), OpenAI-compatible BYOK (Your own API), on-device speech. Sign it yourself before installing." \
+            --latest
+
+      - name: Show test report when the tests failed
+        if: steps.tests.outcome == 'failure'
+        run: tail -60 build/tests.log || true
