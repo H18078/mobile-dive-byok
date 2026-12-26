@@ -109,6 +109,17 @@ vision and tools). `deepseek-v4-pro` does not take images.
 DeepSeek V4.1 Flash is also one of the tested presets under "Your own mix"
 through OpenRouter (`DeepSeek V4.1 Flash`, 10 of 14 tasks, 0.5 s a step).
 
+## Prebuilt unsigned IPA
+
+Every push to `main` runs `.github/workflows/ipa.yml` on GitHub's `xcode-27`
+runner (Xcode 27.3, iOS SDK 27.3, Rust 1.95.0, Homebrew XcodeGen, Metal
+toolchain) and publishes **MobileDive-unsigned.ipa** on the Releases page and
+as a workflow artifact. The IPA is unsigned: sign it with your own certificate
+or a sideloading tool (ESign, Feather, Sideloadly, AltStore). Sign the app and
+its `DiveControls` widget extension together; most tools do this automatically.
+A free Apple Account signs it for 7 days. With the app installed, configure
+**Settings → Your AI → Your own API**; speech recognition runs on the iPhone.
+
 ## Not verified
 
 These edits were written without a Mac or Xcode available, so `make test`,
