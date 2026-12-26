@@ -11,6 +11,9 @@ struct CustomAPI: Codable, Equatable, Sendable {
     /// Whether the model counts positions in pixels of the picture. Off means
     /// thousandths from 0 to 1000.
     var pixels: Bool = true
+    /// Optional JSON added to every request, such as `{"thinking":{"type":"disabled"}}`
+    /// for DeepSeek, whose thinking mode is on by default.
+    var extra: String?
 
     /// Normalise what the owner typed into the `…/v1` base every path hangs off.
     static func endpoint(_ input: String) -> URL? {
@@ -55,12 +58,23 @@ struct CustomAPI: Codable, Equatable, Sendable {
         return request
     }
 
+    /// Extra request settings the owner typed, as JSON. Curly quotes are accepted.
+    static func object(_ json: String?) -> [String: Any]? {
+        let text = json?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard !text.isEmpty else { return nil }
+        let plain = text.replacingOccurrences(of: "[\u{201C}\u{201D}]", with: "\"", options: .regularExpression)
+        return try? JSONSerialization.jsonObject(with: Data(plain.utf8)) as? [String: Any]
+    }
+
     /// The call's request, cut down to the fields every OpenAI-compatible server knows.
     func completion(_ body: [String: Any]) throws -> URLRequest {
         var request = request("chat/completions")
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         var payload = body.filter { ["messages", "tools", "tool_choice", "temperature", "max_tokens"].contains($0.key) }
+        for (key, value) in Self.object(extra) ?? [:] where !["messages", "tools", "stream", "model"].contains(key) {
+            payload[key] = value
+        }
         payload["model"] = model
         payload["stream"] = true
         request.httpBody = try JSONSerialization.data(withJSONObject: payload)

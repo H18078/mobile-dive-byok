@@ -92,6 +92,21 @@ open build/TestFlight/src/MobileDive.xcodeproj
    recommended). Recognition stays on the iPhone; only text and screen
    pictures go to your server.
 
+## DeepSeek example
+
+DeepSeek's API is OpenAI-compatible (`https://api.deepseek.com`, `/v1` prefix
+also accepted). Use model `deepseek-flash` (DeepSeek-V4.1-Flash-1214, supports
+vision and tools). `deepseek-v4-pro` does not take images.
+
+- Base URL: `https://api.deepseek.com`
+- Model: `deepseek-flash`
+- Counts in pixels: off (DeepSeek counts in thousandths)
+- Extra request JSON: `{"thinking":{"type":"disabled"}}` — thinking mode is on
+  by default and makes every step much slower.
+
+DeepSeek V4.1 Flash is also one of the tested presets under "Your own mix"
+through OpenRouter (`DeepSeek V4.1 Flash`, 10 of 14 tasks, 0.5 s a step).
+
 ## Not verified
 
 These edits were written without a Mac or Xcode available, so `make test`,

@@ -80,7 +80,7 @@ enum RouterVault { static func read() -> String? { nil } }
         precondition(CustomAPI.endpoint("https://api.example.com/v1/chat/completions/")?.absoluteString == "https://api.example.com/v1")
         precondition(CustomAPI.endpoint("http://192.168.1.2:8317")?.absoluteString == "http://192.168.1.2:8317/v1")
         precondition(CustomAPI.endpoint("http://localhost:11434/v1")?.absoluteString == "http://localhost:11434/v1")
-        let byok = CustomAPI(base: CustomAPI.endpoint("https://api.example.com/v1")!, model: "vision-1", key: "synthetic")
+        let byok = CustomAPI(base: CustomAPI.endpoint("https://api.example.com/v1")!, model: "vision-1", key: "synthetic", extra: #"{"thinking":{"type":"disabled"},"stream":false,"temperature":0.7}"#)
         let byokBody = byok.setup.body([["role": "user", "content": "fixture"]], hands: byok.setup.hands, folds: false)
         let byokRequest = try! byok.completion(byokBody)
         precondition(byokRequest.url?.absoluteString == "https://api.example.com/v1/chat/completions" && byokRequest.httpMethod == "POST")
@@ -89,6 +89,9 @@ enum RouterVault { static func read() -> String? { nil } }
         precondition(byokPayload["model"] as? String == "vision-1" && byokPayload["stream"] as? Bool == true)
         precondition(byokPayload["provider"] == nil && byokPayload["reasoning"] == nil && byokPayload["usage"] == nil)
         precondition(byokPayload["messages"] != nil && byokPayload["tools"] != nil)
+        // Extra JSON is added, but can't replace messages, tools, stream or model.
+        precondition((byokPayload["thinking"] as? [String: String])?["type"] == "disabled")
+        precondition(byokPayload["stream"] as? Bool == true && byokPayload["model"] as? String == "vision-1" && (byokPayload["temperature"] as? Double) == 0.7)
         print("Passed model steps, typing, goodbyes and instant commands")
     }
 }

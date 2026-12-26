@@ -11,6 +11,7 @@ struct CustomAPIPage: View {
     @State private var model = ""
     @State private var key = ""
     @State private var pixels = true
+    @State private var extra = ""
     @State private var models = [String]()
     @State private var message: String?
     @State private var busy = false
@@ -53,6 +54,12 @@ struct CustomAPIPage: View {
                     Button("Load models") { submit(list: true) }.buttonStyle(FlightTextButton()).padding(.horizontal, 12).padding(.vertical, 2)
                 }
             }
+            FlightSection(title: "Extra request JSON", footer: "Optional JSON added to every request. For example, DeepSeek’s thinking mode is on by default; turn it off with {\"thinking\":{\"type\":\"disabled\"}}.") {
+                TextField("{}", text: $extra, axis: .vertical).lineLimit(1...4)
+                    .font(.callout.monospaced()).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    .keyboardType(.asciiCapable).padding(.horizontal, 18).padding(.vertical, 14)
+                    .accessibilityIdentifier("custom.extra")
+            }
             Text("During calls, your server and its provider receive screenshots and transcribed requests. Speech recognition runs on this iPhone. Saving may download Apple’s speech model for your language.")
                 .font(.footnote).foregroundStyle(FlightPalette.detail).padding(.horizontal, 18).fixedSize(horizontal: false, vertical: true)
         } bottom: {
@@ -68,6 +75,7 @@ struct CustomAPIPage: View {
             address = saved?.base.absoluteString ?? ""
             model = saved?.model ?? ""
             pixels = saved?.pixels ?? true
+            extra = saved?.extra ?? ""
         }
         .onChange(of: address) { _, _ in models = []; message = nil }
         .onChange(of: key) { _, _ in models = []; message = nil }
@@ -92,7 +100,8 @@ struct CustomAPIPage: View {
                 catch { message = (error as? CustomAPIError)?.message ?? "Couldn’t load models. Check the URL or enter the ID manually." }
                 if models.isEmpty, message == nil { message = "No models returned. Enter an ID manually." }
             } else {
-                let config = CustomAPI(base: endpoint, model: id, key: token, pixels: pixels)
+                let more = extra.trimmingCharacters(in: .whitespacesAndNewlines)
+                let config = CustomAPI(base: endpoint, model: id, key: token, pixels: pixels, extra: more.isEmpty ? nil : more)
                 if save(config) {
                     Task.detached { await LocalEars.prepare() }
                     dismiss()
